@@ -27,6 +27,9 @@
                         <div class="flex justify-between"><span class="text-slate-500">No. HP</span><span>{{ $booking->user->no_hp }}</span></div>
                         <div class="border-t border-slate-100 pt-3"></div>
                         <div class="flex justify-between"><span class="text-slate-500">Sarana</span><span class="font-semibold text-right max-w-[180px]">{{ $booking->sarana->nama_sarana }}</span></div>
+                        @if($booking->lapangan)
+                        <div class="flex justify-between"><span class="text-slate-500">Lapangan</span><span class="font-semibold text-primary-700 text-right">{{ $booking->lapangan->nama_lapangan }}</span></div>
+                        @endif
                         <div class="flex justify-between"><span class="text-slate-500">Tanggal</span><span class="font-semibold">{{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('dddd, D MMMM Y') }}</span></div>
                         <div class="flex justify-between"><span class="text-slate-500">Waktu</span><span class="font-semibold">{{ substr($booking->slot_mulai, 0, 5) }} – {{ substr($booking->slot_selesai, 0, 5) }} WIB</span></div>
                         <div class="flex justify-between"><span class="text-slate-500">Jumlah Jam</span><span>{{ $booking->jumlah_peserta }} jam</span></div>

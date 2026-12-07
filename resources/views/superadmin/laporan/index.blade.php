@@ -155,7 +155,7 @@
                                 <a href="{{ route('admin.booking.show', $booking) }}" class="font-mono text-xs font-semibold text-primary-600 hover:text-primary-800">{{ $booking->kode_booking }}</a>
                             </td>
                             <td class="px-5 py-3 hidden md:table-cell text-xs text-slate-600">{{ $booking->user->nama }}</td>
-                            <td class="px-5 py-3 hidden lg:table-cell text-xs text-slate-600">{{ $booking->sarana->nama_sarana }}</td>
+                            <td class="px-5 py-3 hidden lg:table-cell text-xs text-slate-600">{{ $booking->sarana->nama_sarana }}@if($booking->lapangan) <span class="text-primary-600 font-medium">({{ $booking->lapangan->nama_lapangan }})</span>@endif</td>
                             <td class="px-5 py-3 text-xs text-slate-600">{{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('D MMM') }}</td>
                             <td class="px-5 py-3 hidden md:table-cell text-xs font-semibold text-slate-700">Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</td>
                             <td class="px-5 py-3"><x-status-badge :status="$booking->status" /></td>

@@ -9,7 +9,7 @@ use Carbon\Carbon;
 class KetersediaanSlotService
 {
     /**
-     * Generate all time slots for a given facility on a specific date,
+     * Generate all time slots for a given facility (and optional court/lapangan) on a specific date,
      * including availability status (tersedia, terisi, tidak_tersedia).
      *
      * @return array<int, array{
@@ -20,20 +20,37 @@ class KetersediaanSlotService
      *     keterangan: string
      * }>
      */
-    public function getSlotsForDate(Sarana $sarana, string $tanggal): array
+    public function getSlotsForDate(Sarana $sarana, string $tanggal, ?int $lapanganId = null): array
     {
-        $selectedDate = Carbon::parse($tanggal)->startOfDay();
-        $isToday = $selectedDate->isToday();
-        $isPast = $selectedDate->isPast() && ! $isToday;
-        $nowTime = Carbon::now()->format('H:i');
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($timezone);
+        $selectedDate = Carbon::parse($tanggal, $timezone)->startOfDay();
+        $today = $now->copy()->startOfDay();
+        $isToday = $selectedDate->equalTo($today);
+        $isPast = $selectedDate->lt($today);
+        $nowTime = $now->format('H:i');
 
         if ($sarana->status !== 'aktif' || $isPast) {
             return [];
         }
 
-        // Fetch all active bookings on this date for the facility
+        $usesLapangan = $sarana->usesLapangan();
+        if ($usesLapangan) {
+            if ($lapanganId === null) {
+                $lapanganId = $sarana->activeLapangans()->value('id');
+            }
+
+            if (! $lapanganId || ! $sarana->activeLapangans()->where('id', $lapanganId)->exists()) {
+                return [];
+            }
+        }
+
+        $dateString = $selectedDate->format('Y-m-d');
+
+        // Fetch all active bookings on this date for the facility (and court if applicable)
         $bookedSlots = Booking::where('sarana_id', $sarana->id)
-            ->where('tanggal', $tanggal)
+            ->whereDate('tanggal', $dateString)
+            ->when($usesLapangan, fn ($query) => $query->where('lapangan_id', $lapanganId))
             ->whereNotIn('status', ['dibatalkan', 'ditolak'])
             ->get(['slot_mulai', 'slot_selesai'])
             ->mapWithKeys(function ($booking) {
@@ -44,15 +61,9 @@ class KetersediaanSlotService
             ->all();
 
         $slots = [];
-        $startTime = Carbon::createFromTimeString($sarana->jam_buka);
-        $endTime = Carbon::createFromTimeString($sarana->jam_tutup);
-        $intervalMinutes = max(15, (int) $sarana->interval_slot_menit);
-
-        $cursor = $startTime->copy();
-
-        while ($cursor->copy()->addMinutes($intervalMinutes)->lte($endTime)) {
-            $slotStart = $cursor->format('H:i');
-            $slotEnd = $cursor->copy()->addMinutes($intervalMinutes)->format('H:i');
+        foreach ($this->generateScheduleWindows($sarana) as $window) {
+            $slotStart = $window['slot_mulai'];
+            $slotEnd = $window['slot_selesai'];
 
             $status = 'tersedia';
             $keterangan = 'Slot tersedia untuk dibooking';
@@ -72,57 +83,110 @@ class KetersediaanSlotService
                 'status' => $status,
                 'keterangan' => $keterangan,
             ];
-
-            $cursor->addMinutes($intervalMinutes);
         }
 
         return $slots;
     }
 
     /**
+     * Find a valid schedule window matching the requested start time.
+     *
+     * @return array{slot_mulai: string, slot_selesai: string}|null
+     */
+    public function findMatchingSlot(Sarana $sarana, string $slotMulai): ?array
+    {
+        $normalizedStart = substr($slotMulai, 0, 5);
+
+        foreach ($this->generateScheduleWindows($sarana) as $window) {
+            if ($window['slot_mulai'] === $normalizedStart) {
+                return $window;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Atomically check if slot is available with row lock within a DB transaction (BOK-05).
      * Returns true if available, false if already taken or invalid.
      */
-    public function lockAndValidateSlot(int $saranaId, string $tanggal, string $slotMulai): bool
+    public function lockAndValidateSlot(int $saranaId, string $tanggal, string $slotMulai, ?int $lapanganId = null): bool
     {
         $sarana = Sarana::find($saranaId);
         if (! $sarana || $sarana->status !== 'aktif') {
             return false;
         }
 
-        // Format slotMulai to H:i:s or H:i
+        $usesLapangan = $sarana->usesLapangan();
+        if ($usesLapangan) {
+            if (! $lapanganId || ! $sarana->activeLapangans()->where('id', $lapanganId)->exists()) {
+                return false;
+            }
+        } elseif ($lapanganId !== null) {
+            return false;
+        }
+
+        if (! $this->findMatchingSlot($sarana, $slotMulai)) {
+            return false;
+        }
+
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($timezone);
+        $selectedDate = Carbon::parse($tanggal, $timezone)->startOfDay();
+        $today = $now->copy()->startOfDay();
+
+        if ($selectedDate->lt($today)) {
+            return false;
+        }
+
+        $normalizedStart = substr($slotMulai, 0, 5);
+        if ($selectedDate->equalTo($today) && $normalizedStart <= $now->format('H:i')) {
+            return false;
+        }
+
+        $dateString = $selectedDate->format('Y-m-d');
         $formattedSlotMulai = strlen($slotMulai) === 5 ? $slotMulai.':00' : $slotMulai;
 
         // Atomic check with row locking
         $existingBooking = Booking::where('sarana_id', $saranaId)
-            ->where('tanggal', $tanggal)
-            ->where(function ($query) use ($slotMulai, $formattedSlotMulai) {
+            ->whereDate('tanggal', $dateString)
+            ->when($usesLapangan, fn ($query) => $query->where('lapangan_id', $lapanganId))
+            ->where(function ($query) use ($slotMulai, $formattedSlotMulai, $normalizedStart) {
                 $query->where('slot_mulai', $slotMulai)
                     ->orWhere('slot_mulai', $formattedSlotMulai)
-                    ->orWhereRaw('substr(slot_mulai, 1, 5) = ?', [substr($slotMulai, 0, 5)]);
+                    ->orWhereRaw('substr(slot_mulai, 1, 5) = ?', [$normalizedStart]);
             })
             ->whereNotIn('status', ['dibatalkan', 'ditolak'])
             ->lockForUpdate()
             ->first();
 
-        if ($existingBooking) {
-            return false;
+        return $existingBooking === null;
+    }
+
+    /**
+     * @return array<int, array{slot_mulai: string, slot_selesai: string}>
+     */
+    private function generateScheduleWindows(Sarana $sarana): array
+    {
+        $windows = [];
+        $startTime = Carbon::createFromTimeString($sarana->jam_buka);
+        $endTime = Carbon::createFromTimeString($sarana->jam_tutup);
+        $intervalMinutes = max(15, (int) $sarana->interval_slot_menit);
+
+        $cursor = $startTime->copy();
+
+        while ($cursor->copy()->addMinutes($intervalMinutes)->lte($endTime)) {
+            $slotStart = $cursor->format('H:i');
+            $slotEnd = $cursor->copy()->addMinutes($intervalMinutes)->format('H:i');
+
+            $windows[] = [
+                'slot_mulai' => $slotStart,
+                'slot_selesai' => $slotEnd,
+            ];
+
+            $cursor->addMinutes($intervalMinutes);
         }
 
-        // Validate that date is not in past
-        $selectedDate = Carbon::parse($tanggal)->startOfDay();
-        if ($selectedDate->isPast() && ! $selectedDate->isToday()) {
-            return false;
-        }
-
-        // If today, slot must be in the future
-        if ($selectedDate->isToday()) {
-            $nowTime = Carbon::now()->format('H:i');
-            if (substr($slotMulai, 0, 5) <= $nowTime) {
-                return false;
-            }
-        }
-
-        return true;
+        return $windows;
     }
 }

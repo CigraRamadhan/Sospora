@@ -26,7 +26,7 @@ class DashboardController extends Controller
                 ->sum('jumlah'),
         ];
 
-        $bookingTerbaru = Booking::with(['sarana', 'user'])->latest()->limit(8)->get();
+        $bookingTerbaru = Booking::with(['sarana', 'lapangan', 'user'])->latest()->limit(8)->get();
 
         return view('superadmin.dashboard', compact('stats', 'bookingTerbaru'));
     }

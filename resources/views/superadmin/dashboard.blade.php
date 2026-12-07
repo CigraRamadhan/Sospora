@@ -67,7 +67,7 @@
                                 <p class="text-xs text-slate-500">{{ $booking->user->nama }}</p>
                             </td>
                             <td class="px-5 py-3 hidden sm:table-cell">
-                                <p class="text-xs text-slate-700">{{ $booking->sarana->nama_sarana }}</p>
+                                <p class="text-xs text-slate-700">{{ $booking->sarana->nama_sarana }}@if($booking->lapangan) <span class="text-primary-600 font-medium">({{ $booking->lapangan->nama_lapangan }})</span>@endif</p>
                                 <p class="text-xs text-slate-400">{{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('D MMM') }}</p>
                             </td>
                             <td class="px-5 py-3"><x-status-badge :status="$booking->status" /></td>

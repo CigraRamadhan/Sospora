@@ -10,6 +10,7 @@ use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardCo
 use App\Http\Controllers\SuperAdmin\KategoriController;
 use App\Http\Controllers\SuperAdmin\LaporanController;
 use App\Http\Controllers\SuperAdmin\PengaturanController;
+use App\Http\Controllers\SuperAdmin\PenggunaController;
 use App\Http\Controllers\SuperAdmin\SaranaController;
 use App\Http\Controllers\User\BookingController;
 use App\Http\Controllers\User\DashboardController;
@@ -95,6 +96,11 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::get('/admin/{admin}/edit', [AdminController::class, 'edit'])->name('admin.edit');
     Route::put('/admin/{admin}', [AdminController::class, 'update'])->name('admin.update');
     Route::post('/admin/{admin}/toggle-status', [AdminController::class, 'toggleStatus'])->name('admin.toggle-status');
+
+    // Pengguna (Warga) Management
+    Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+    Route::get('/pengguna/{user}', [PenggunaController::class, 'show'])->name('pengguna.show');
+    Route::post('/pengguna/{user}/toggle-status', [PenggunaController::class, 'toggleStatus'])->name('pengguna.toggle-status');
 
     // Pengaturan
     Route::get('/pengaturan', [PengaturanController::class, 'edit'])->name('pengaturan.edit');

@@ -19,7 +19,7 @@ class BookingController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Booking::with(['sarana', 'user', 'pembayaran', 'verifikator'])->latest();
+        $query = Booking::with(['sarana', 'lapangan', 'user', 'pembayaran', 'verifikator'])->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -49,7 +49,7 @@ class BookingController extends Controller
 
     public function show(Booking $booking): View
     {
-        $booking->load(['sarana.fotos', 'user', 'pembayaran', 'verifikator']);
+        $booking->load(['sarana.fotos', 'lapangan', 'user', 'pembayaran', 'verifikator']);
 
         return view('admin.booking.show', compact('booking'));
     }

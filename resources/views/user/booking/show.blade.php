@@ -25,6 +25,9 @@
                 <div>
                     <p class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Sarana</p>
                     <p class="font-semibold text-sm text-slate-800">{{ $booking->sarana->nama_sarana }}</p>
+                    @if($booking->lapangan)
+                    <p class="text-xs font-semibold text-primary-600">{{ $booking->lapangan->nama_lapangan }}</p>
+                    @endif
                     <p class="text-xs text-slate-500">{{ $booking->sarana->lokasi }}</p>
                 </div>
                 <div>

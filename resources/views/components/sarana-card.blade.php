@@ -20,11 +20,16 @@
         @endif
 
         <!-- Category Badge -->
-        <div class="absolute top-3 left-3">
+        <div class="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-white/95 text-primary-700 shadow-sm backdrop-blur-md border border-white/40">
                 <span class="w-1.5 h-1.5 rounded-full bg-primary-600"></span>
                 {{ $sarana->kategori->nama_kategori ?? 'Sarana Olahraga' }}
             </span>
+            @if(($sarana->active_lapangans_count ?? 0) > 0)
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-600/90 text-white shadow-sm backdrop-blur-md">
+                    {{ $sarana->active_lapangans_count }} Lapangan
+                </span>
+            @endif
         </div>
 
         <!-- Status Badge (if nonaktif) -->

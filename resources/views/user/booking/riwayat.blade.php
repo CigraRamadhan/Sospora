@@ -21,7 +21,12 @@
                     @endif
                 </div>
                 <div class="flex-1 min-w-0">
-                    <p class="font-semibold text-sm text-slate-800 truncate">{{ $booking->sarana->nama_sarana }}</p>
+                    <p class="font-semibold text-sm text-slate-800 truncate">
+                        {{ $booking->sarana->nama_sarana }}
+                        @if($booking->lapangan)
+                        <span class="text-primary-600 font-medium">• {{ $booking->lapangan->nama_lapangan }}</span>
+                        @endif
+                    </p>
                     <p class="text-xs text-slate-500 mt-0.5">
                         {{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('D MMM Y') }} • {{ substr($booking->slot_mulai, 0, 5) }}–{{ substr($booking->slot_selesai, 0, 5) }}
                     </p>

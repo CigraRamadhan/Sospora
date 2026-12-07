@@ -64,6 +64,9 @@
                             </td>
                             <td class="px-5 py-4 hidden md:table-cell">
                                 <p class="text-xs font-medium text-slate-800">{{ $booking->sarana->nama_sarana }}</p>
+                                @if($booking->lapangan)
+                                <p class="text-[11px] font-semibold text-primary-600">{{ $booking->lapangan->nama_lapangan }}</p>
+                                @endif
                                 <p class="text-xs text-slate-500 mt-0.5">{{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('D MMM Y') }}</p>
                                 <p class="text-xs text-slate-400">{{ substr($booking->slot_mulai, 0, 5) }}–{{ substr($booking->slot_selesai, 0, 5) }}</p>
                             </td>

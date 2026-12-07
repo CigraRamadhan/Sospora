@@ -15,7 +15,7 @@ class LaporanController extends Controller
         $bulan = $request->integer('bulan', now()->month);
         $tahun = $request->integer('tahun', now()->year);
 
-        $bookings = Booking::with(['sarana.kategori', 'user', 'pembayaran'])
+        $bookings = Booking::with(['sarana.kategori', 'lapangan', 'user', 'pembayaran'])
             ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->latest('tanggal')

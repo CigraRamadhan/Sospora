@@ -20,6 +20,7 @@ class Booking extends Model
         'kode_booking',
         'user_id',
         'sarana_id',
+        'lapangan_id',
         'tanggal',
         'slot_mulai',
         'slot_selesai',
@@ -55,6 +56,11 @@ class Booking extends Model
     public function sarana(): BelongsTo
     {
         return $this->belongsTo(Sarana::class, 'sarana_id');
+    }
+
+    public function lapangan(): BelongsTo
+    {
+        return $this->belongsTo(SaranaLapangan::class, 'lapangan_id');
     }
 
     public function verifikator(): BelongsTo

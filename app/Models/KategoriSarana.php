@@ -31,4 +31,9 @@ class KategoriSarana extends Model
     {
         return $this->hasMany(Sarana::class, 'kategori_id');
     }
+
+    public function requiresMultipleLapangan(): bool
+    {
+        return in_array(strtolower(trim($this->nama_kategori)), ['futsal', 'badminton'], true);
+    }
 }

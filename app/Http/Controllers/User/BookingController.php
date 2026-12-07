@@ -25,7 +25,7 @@ class BookingController extends Controller
     public function index(): View
     {
         $bookings = Auth::user()->bookings()
-            ->with(['sarana.fotos', 'sarana.kategori', 'pembayaran'])
+            ->with(['sarana.fotos', 'sarana.kategori', 'lapangan', 'pembayaran'])
             ->whereIn('status', ['menunggu_pembayaran', 'menunggu_konfirmasi', 'disetujui'])
             ->latest()
             ->paginate(10);
@@ -36,7 +36,7 @@ class BookingController extends Controller
     public function riwayat(): View
     {
         $bookings = Auth::user()->bookings()
-            ->with(['sarana.fotos', 'sarana.kategori'])
+            ->with(['sarana.fotos', 'sarana.kategori', 'lapangan'])
             ->whereIn('status', ['selesai', 'dibatalkan', 'ditolak'])
             ->latest()
             ->paginate(10);
@@ -48,31 +48,43 @@ class BookingController extends Controller
     {
         $request->validate([
             'sarana_id' => ['required', 'exists:sarana,id'],
+            'lapangan_id' => ['nullable', 'integer', 'exists:sarana_lapangan,id'],
             'tanggal' => ['required', 'date', 'after_or_equal:today'],
             'slot_mulai' => ['required', 'string'],
         ]);
 
-        $sarana = Sarana::with(['fotos', 'kategori'])->active()->findOrFail($request->sarana_id);
+        $sarana = Sarana::with(['fotos', 'kategori', 'activeLapangans'])->active()->findOrFail($request->sarana_id);
         $tanggal = $request->tanggal;
         $slotMulai = $request->slot_mulai;
 
-        $slots = $this->slotService->getSlotsForDate($sarana, $tanggal);
+        $lapangan = null;
+        if ($sarana->usesLapangan()) {
+            $lapangan = $sarana->activeLapangans->firstWhere('id', (int) $request->lapangan_id);
+
+            if (! $lapangan) {
+                return redirect()->route('sarana.show', $sarana->slug)
+                    ->withErrors(['lapangan' => 'Silakan pilih lapangan yang tersedia terlebih dahulu.']);
+            }
+        }
+
+        $slots = $this->slotService->getSlotsForDate($sarana, $tanggal, $lapangan?->id);
         $selectedSlot = collect($slots)->firstWhere('slot_mulai', $slotMulai);
 
         if (! $selectedSlot || $selectedSlot['status'] !== 'tersedia') {
             return redirect()->route('sarana.show', $sarana->slug)
-                ->withErrors(['slot' => 'Slot yang dipilih tidak tersedia. Silakan pilih slot lain.']);
+                ->withErrors(['slot' => 'Slot yang dipilih tidak tersedia atau waktunya telah lewat. Silakan pilih slot lain.']);
         }
 
         $pengaturan = PengaturanSistem::first();
 
-        return view('user.booking.create', compact('sarana', 'tanggal', 'slotMulai', 'selectedSlot', 'pengaturan'));
+        return view('user.booking.create', compact('sarana', 'lapangan', 'tanggal', 'slotMulai', 'selectedSlot', 'pengaturan'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'sarana_id' => ['required', 'exists:sarana,id'],
+            'lapangan_id' => ['nullable', 'integer', 'exists:sarana_lapangan,id'],
             'tanggal' => ['required', 'date', 'after_or_equal:today'],
             'slot_mulai' => ['required', 'string'],
             'slot_selesai' => ['required', 'string'],
@@ -82,21 +94,30 @@ class BookingController extends Controller
             'bukti_transfer' => ['required_if:metode_bayar,transfer', 'nullable', 'image', 'max:2048'],
         ]);
 
-        $sarana = Sarana::active()->findOrFail($validated['sarana_id']);
+        $sarana = Sarana::with('activeLapangans')->active()->findOrFail($validated['sarana_id']);
+        $lapanganId = isset($validated['lapangan_id']) ? (int) $validated['lapangan_id'] : null;
 
         try {
-            DB::transaction(function () use ($validated, $sarana, $request) {
+            DB::transaction(function () use ($validated, $sarana, $lapanganId, $request) {
                 $isAvailable = $this->slotService->lockAndValidateSlot(
                     $sarana->id,
                     $validated['tanggal'],
-                    $validated['slot_mulai']
+                    $validated['slot_mulai'],
+                    $lapanganId
                 );
 
                 if (! $isAvailable) {
-                    throw new \Exception('Slot sudah terisi atau tidak valid.');
+                    throw new \Exception('Slot sudah terisi, waktu telah lewat, atau tidak valid.');
                 }
 
-                $slotActiveKey = sprintf('%d_%s_%s', $sarana->id, $validated['tanggal'], $validated['slot_mulai']);
+                $matchedSlot = $this->slotService->findMatchingSlot($sarana, $validated['slot_mulai']);
+                if (! $matchedSlot) {
+                    throw new \Exception('Jadwal slot tidak sesuai dengan operasional sarana.');
+                }
+
+                $slotActiveKey = $lapanganId
+                    ? sprintf('%d_%d_%s_%s', $sarana->id, $lapanganId, $validated['tanggal'], $matchedSlot['slot_mulai'])
+                    : sprintf('%d_%s_%s', $sarana->id, $validated['tanggal'], $matchedSlot['slot_mulai']);
 
                 $statusAwal = $validated['metode_bayar'] === 'bayar_di_tempat'
                     ? 'menunggu_konfirmasi'
@@ -106,9 +127,10 @@ class BookingController extends Controller
                     'kode_booking' => Booking::generateKodeBooking(),
                     'user_id' => Auth::id(),
                     'sarana_id' => $sarana->id,
+                    'lapangan_id' => $lapanganId,
                     'tanggal' => $validated['tanggal'],
-                    'slot_mulai' => $validated['slot_mulai'],
-                    'slot_selesai' => $validated['slot_selesai'],
+                    'slot_mulai' => $matchedSlot['slot_mulai'],
+                    'slot_selesai' => $matchedSlot['slot_selesai'],
                     'jumlah_peserta' => $validated['jumlah_peserta'],
                     'catatan_user' => $validated['catatan_user'] ?? null,
                     'metode_bayar' => $validated['metode_bayar'],
@@ -145,7 +167,7 @@ class BookingController extends Controller
 
     public function show(string $kodeBooking): View
     {
-        $booking = Booking::with(['sarana.fotos', 'sarana.kategori', 'pembayaran', 'verifikator'])
+        $booking = Booking::with(['sarana.fotos', 'sarana.kategori', 'lapangan', 'pembayaran', 'verifikator'])
             ->where('kode_booking', $kodeBooking)
             ->where('user_id', Auth::id())
             ->firstOrFail();
@@ -233,12 +255,14 @@ class BookingController extends Controller
             ->where('status', 'aktif')
             ->get();
 
+        $lapanganLabel = $booking->lapangan ? " ({$booking->lapangan->nama_lapangan})" : '';
+
         foreach ($admins as $admin) {
             Notifikasi::create([
                 'user_id' => $admin->id,
                 'booking_id' => $booking->id,
                 'tipe' => 'booking_baru',
-                'pesan' => "Booking baru masuk: {$booking->kode_booking} untuk {$sarana->nama_sarana} oleh {$booking->user->nama}.",
+                'pesan' => "Booking baru masuk: {$booking->kode_booking} untuk {$sarana->nama_sarana}{$lapanganLabel} oleh {$booking->user->nama}.",
             ]);
         }
     }

@@ -34,6 +34,9 @@
                         <div class="flex items-start justify-between gap-3 flex-wrap">
                             <div>
                                 <p class="font-semibold text-slate-800">{{ $booking->sarana->nama_sarana }}</p>
+                                @if($booking->lapangan)
+                                <p class="text-xs font-semibold text-primary-600 mt-0.5">{{ $booking->lapangan->nama_lapangan }}</p>
+                                @endif
                                 <p class="text-xs text-slate-500 mt-0.5">{{ $booking->sarana->lokasi }}</p>
                                 <div class="flex items-center gap-3 mt-2 text-xs text-slate-500">
                                     <span class="flex items-center gap-1">

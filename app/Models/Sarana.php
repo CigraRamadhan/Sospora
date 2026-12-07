@@ -53,6 +53,28 @@ class Sarana extends Model
         return $this->hasMany(SaranaFoto::class, 'sarana_id')->orderBy('urutan');
     }
 
+    public function lapangans(): HasMany
+    {
+        return $this->hasMany(SaranaLapangan::class, 'sarana_id')->orderBy('urutan')->orderBy('id');
+    }
+
+    public function activeLapangans(): HasMany
+    {
+        return $this->hasMany(SaranaLapangan::class, 'sarana_id')
+            ->where('status', 'aktif')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
+    public function usesLapangan(): bool
+    {
+        if ($this->relationLoaded('lapangans')) {
+            return $this->lapangans->isNotEmpty();
+        }
+
+        return $this->lapangans()->exists();
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'sarana_id');

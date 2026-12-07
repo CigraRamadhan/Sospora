@@ -97,6 +97,29 @@
                         <p>{{ $sarana->deskripsi }}</p>
                     </div>
                     @endif
+
+                    @if($lapangans->isNotEmpty())
+                    <div class="mt-5 pt-4 border-t border-slate-100">
+                        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                            Pilihan Lapangan Tersedia ({{ $lapangans->count() }} Lapangan)
+                        </h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            @foreach($lapangans as $lap)
+                            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0">
+                                    {{ $loop->iteration }}
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-800 truncate">{{ $lap->nama_lapangan }}</p>
+                                    @if($lap->deskripsi)
+                                    <p class="text-xs text-slate-500 truncate">{{ $lap->deskripsi }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
 
@@ -105,21 +128,88 @@
                 <div
                     x-data="{
                         tanggal: '{{ $tanggal }}',
+                        lapangans: {{ json_encode($lapangans->map(fn ($l) => ['id' => $l->id, 'nama' => $l->nama_lapangan, 'deskripsi' => $l->deskripsi])->values()) }},
+                        selectedLapanganId: {{ $selectedLapanganId ?? 'null' }},
                         slots: {{ json_encode($slots) }},
                         loading: false,
                         selectedSlot: null,
                         saranaId: {{ $sarana->id }},
-                        async fetchSlots() {
-                            this.loading = true;
-                            this.selectedSlot = null;
+                        currentWibTime: '{{ now()->format('H:i') }}',
+                        currentWibDate: '{{ now()->format('Y-m-d') }}',
+                        init() {
+                            this.refreshLocalTime();
+                            setInterval(() => {
+                                this.refreshLocalTime();
+                                this.syncExpiredSlots();
+                            }, 15000);
+                            setInterval(() => {
+                                this.fetchSlots(true);
+                            }, 30000);
+                        },
+                        refreshLocalTime() {
                             try {
-                                const res = await fetch(`/api/sarana/${this.saranaId}/ketersediaan?tanggal=${this.tanggal}`);
+                                const now = new Date();
+                                this.currentWibTime = new Intl.DateTimeFormat('en-GB', {
+                                    timeZone: 'Asia/Jakarta',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: false
+                                }).format(now);
+                                this.currentWibDate = new Intl.DateTimeFormat('en-CA', {
+                                    timeZone: 'Asia/Jakarta',
+                                    year: 'numeric',
+                                    month: '2-digit',
+                                    day: '2-digit'
+                                }).format(now);
+                            } catch (e) {}
+                        },
+                        syncExpiredSlots() {
+                            if (this.tanggal !== this.currentWibDate) return;
+                            this.slots = this.slots.map(slot => {
+                                if (slot.status === 'tersedia' && slot.slot_mulai <= this.currentWibTime) {
+                                    return { ...slot, status: 'tidak_tersedia', keterangan: 'Waktu telah lewat' };
+                                }
+                                return slot;
+                            });
+                            if (this.selectedSlot && this.selectedSlot.slot_mulai <= this.currentWibTime) {
+                                this.selectedSlot = null;
+                            }
+                        },
+                        get selectedLapangan() {
+                            if (!this.selectedLapanganId) return null;
+                            return this.lapangans.find(l => Number(l.id) === Number(this.selectedLapanganId)) || null;
+                        },
+                        selectLapangan(id) {
+                            if (Number(this.selectedLapanganId) === Number(id)) return;
+                            this.selectedLapanganId = id;
+                            this.selectedSlot = null;
+                            this.fetchSlots();
+                        },
+                        async fetchSlots(silent = false) {
+                            if (!silent) {
+                                this.loading = true;
+                                this.selectedSlot = null;
+                            }
+                            try {
+                                const params = new URLSearchParams({ tanggal: this.tanggal });
+                                if (this.selectedLapanganId) {
+                                    params.set('lapangan_id', this.selectedLapanganId);
+                                }
+                                const res = await fetch(`/api/sarana/${this.saranaId}/ketersediaan?${params.toString()}`);
                                 const data = await res.json();
                                 this.slots = data.slots || [];
+                                if (data.server_time) this.currentWibTime = data.server_time;
+                                if (data.today) this.currentWibDate = data.today;
+                                if (silent && this.selectedSlot) {
+                                    const updated = this.slots.find(s => s.slot_mulai === this.selectedSlot.slot_mulai);
+                                    if (!updated || updated.status !== 'tersedia') {
+                                        this.selectedSlot = null;
+                                    }
+                                }
                             } catch(e) {
-                                this.slots = [];
+                                if (!silent) this.slots = [];
                             } finally {
-                                this.loading = false;
+                                if (!silent) this.loading = false;
                             }
                         },
                         selectSlot(slot) {
@@ -132,18 +222,51 @@
                 >
                     {{-- Header --}}
                     <div class="bg-gradient-to-br from-primary-800 to-primary-700 px-5 py-4 text-white">
-                        <h2 class="font-heading font-bold text-base">Kalender Ketersediaan</h2>
-                        <p class="text-xs text-white/70 mt-0.5">Pilih tanggal dan slot waktu</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="font-heading font-bold text-base">Kalender Ketersediaan</h2>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-medium text-white">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span x-text="currentWibTime + ' WIB'"></span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-white/70 mt-0.5">Pilih lapangan, tanggal, dan slot waktu real-time</p>
                     </div>
 
                     <div class="p-5">
+                        {{-- Court / Lapangan Selector --}}
+                        <template x-if="lapangans.length > 0">
+                            <div class="mb-5">
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Pilih Lapangan</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <template x-for="lap in lapangans" :key="lap.id">
+                                        <button
+                                            type="button"
+                                            x-on:click="selectLapangan(lap.id)"
+                                            x-bind:class="Number(selectedLapanganId) === Number(lap.id)
+                                                ? 'bg-primary-600 border-primary-600 text-white shadow-sm'
+                                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-primary-300 hover:bg-primary-50/40'"
+                                            class="px-3 py-2.5 rounded-xl border text-left transition cursor-pointer"
+                                        >
+                                            <span class="block text-xs font-bold truncate" x-text="lap.nama"></span>
+                                            <span
+                                                x-show="lap.deskripsi"
+                                                x-text="lap.deskripsi"
+                                                x-bind:class="Number(selectedLapanganId) === Number(lap.id) ? 'text-white/75' : 'text-slate-400'"
+                                                class="block text-[10px] truncate mt-0.5"
+                                            ></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
                         {{-- Date Picker --}}
                         <div class="mb-5">
                             <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Pilih Tanggal</label>
                             <input
                                 type="date"
                                 x-model="tanggal"
-                                min="{{ now()->format('Y-m-d') }}"
+                                x-bind:min="currentWibDate"
                                 max="{{ now()->addMonths(2)->format('Y-m-d') }}"
                                 x-on:change="fetchSlots()"
                                 class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent cursor-pointer"
@@ -154,7 +277,7 @@
                         <div class="flex items-center gap-4 text-xs text-slate-500 mb-4">
                             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-400"></span> Tersedia</span>
                             <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-400"></span> Terisi</span>
-                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300"></span> N/A</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300"></span> Lewat / N/A</span>
                         </div>
 
                         {{-- Slot Grid --}}
@@ -176,6 +299,7 @@
                                         type="button"
                                         x-on:click="selectSlot(slot)"
                                         x-bind:disabled="slot.status !== 'tersedia'"
+                                        x-bind:title="slot.keterangan"
                                         x-bind:class="{
                                             'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-400 cursor-pointer': slot.status === 'tersedia' && selectedSlot?.slot_mulai !== slot.slot_mulai,
                                             'bg-primary-600 border-primary-600 text-white shadow-sm shadow-primary-300': selectedSlot?.slot_mulai === slot.slot_mulai,
@@ -193,12 +317,15 @@
                         {{-- Book Button --}}
                         <div x-show="selectedSlot" x-cloak class="mt-5 pt-4 border-t border-slate-100">
                             <p class="text-xs text-slate-500 mb-3">
+                                <template x-if="selectedLapangan">
+                                    <span>Lapangan: <strong class="text-slate-800" x-text="selectedLapangan.nama"></strong> • </span>
+                                </template>
                                 Slot dipilih: <span class="font-semibold text-slate-800" x-text="selectedSlot?.label"></span>
                             </p>
                             @auth
                                 @if(Auth::user()->isUser())
                                 <a
-                                    x-bind:href="`{{ route('user.booking.create') }}?sarana_id={{ $sarana->id }}&tanggal=${tanggal}&slot_mulai=${selectedSlot?.slot_mulai}&slot_selesai=${selectedSlot?.slot_selesai}`"
+                                    x-bind:href="`{{ route('user.booking.create') }}?sarana_id={{ $sarana->id }}&tanggal=${tanggal}&slot_mulai=${selectedSlot?.slot_mulai}&slot_selesai=${selectedSlot?.slot_selesai}${selectedLapanganId ? '&lapangan_id=' + selectedLapanganId : ''}`"
                                     class="block w-full text-center py-3 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm transition shadow-sm shadow-primary-500/20"
                                 >
                                     Booking Slot Ini →

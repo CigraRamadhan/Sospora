@@ -19,7 +19,7 @@ class HomeController extends Controller
         $kategoris = KategoriSarana::withCount(['saranas' => fn ($q) => $q->where('status', 'aktif')])->get();
         $saranaPopuler = Sarana::with(['kategori', 'fotos'])
             ->active()
-            ->withCount('bookings')
+            ->withCount(['bookings', 'activeLapangans'])
             ->orderByDesc('bookings_count')
             ->limit(6)
             ->get();
@@ -30,7 +30,9 @@ class HomeController extends Controller
 
     public function katalog(Request $request): View
     {
-        $query = Sarana::with(['kategori', 'fotos'])->active();
+        $query = Sarana::with(['kategori', 'fotos'])
+            ->withCount('activeLapangans')
+            ->active();
 
         if ($request->filled('kategori')) {
             $query->where('kategori_id', $request->kategori);
@@ -57,21 +59,46 @@ class HomeController extends Controller
 
     public function detail(string $slug): View
     {
-        $sarana = Sarana::with(['kategori', 'fotos'])->active()->where('slug', $slug)->firstOrFail();
-        $tanggal = request('tanggal', now()->format('Y-m-d'));
-        $slots = $this->slotService->getSlotsForDate($sarana, $tanggal);
+        $sarana = Sarana::with(['kategori', 'fotos', 'activeLapangans'])
+            ->active()
+            ->where('slug', $slug)
+            ->firstOrFail();
 
-        return view('home.detail', compact('sarana', 'slots', 'tanggal'));
+        $today = now()->format('Y-m-d');
+        $tanggal = request('tanggal', $today);
+        if ($tanggal < $today) {
+            $tanggal = $today;
+        }
+
+        $lapangans = $sarana->activeLapangans;
+        $selectedLapanganId = null;
+
+        if ($lapangans->isNotEmpty()) {
+            $requestedLapanganId = (int) request('lapangan_id', $lapangans->first()->id);
+            $selectedLapanganId = $lapangans->contains('id', $requestedLapanganId)
+                ? $requestedLapanganId
+                : $lapangans->first()->id;
+        }
+
+        $slots = $this->slotService->getSlotsForDate($sarana, $tanggal, $selectedLapanganId);
+
+        return view('home.detail', compact('sarana', 'slots', 'tanggal', 'lapangans', 'selectedLapanganId'));
     }
 
     public function ketersediaan(Sarana $sarana, Request $request): JsonResponse
     {
-        $tanggal = $request->validate([
+        $validated = $request->validate([
             'tanggal' => ['required', 'date', 'after_or_equal:today'],
-        ])['tanggal'];
+            'lapangan_id' => ['nullable', 'integer', 'exists:sarana_lapangan,id'],
+        ]);
 
-        $slots = $this->slotService->getSlotsForDate($sarana, $tanggal);
+        $lapanganId = isset($validated['lapangan_id']) ? (int) $validated['lapangan_id'] : null;
+        $slots = $this->slotService->getSlotsForDate($sarana, $validated['tanggal'], $lapanganId);
 
-        return response()->json(['slots' => $slots]);
+        return response()->json([
+            'slots' => $slots,
+            'today' => now()->format('Y-m-d'),
+            'server_time' => now()->format('H:i'),
+        ]);
     }
 }

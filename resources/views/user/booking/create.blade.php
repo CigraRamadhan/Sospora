@@ -38,6 +38,9 @@
                 @endif
                 <div>
                     <p class="font-semibold text-slate-800">{{ $sarana->nama_sarana }}</p>
+                    @if($lapangan)
+                    <p class="text-xs font-semibold text-primary-700 mt-0.5">{{ $lapangan->nama_lapangan }}@if($lapangan->deskripsi) • {{ $lapangan->deskripsi }}@endif</p>
+                    @endif
                     <p class="text-sm text-slate-500">{{ $sarana->lokasi }}</p>
                 </div>
             </div>
@@ -65,6 +68,9 @@
         >
             @csrf
             <input type="hidden" name="sarana_id" value="{{ $sarana->id }}">
+            @if($lapangan)
+            <input type="hidden" name="lapangan_id" value="{{ $lapangan->id }}">
+            @endif
             <input type="hidden" name="tanggal" value="{{ $tanggal }}">
             <input type="hidden" name="slot_mulai" value="{{ $slotMulai }}">
             <input type="hidden" name="slot_selesai" value="{{ $selectedSlot['slot_selesai'] }}">

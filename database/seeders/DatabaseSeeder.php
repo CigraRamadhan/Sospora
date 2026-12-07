@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
         $kategoriVoli = KategoriSarana::create(['nama_kategori' => 'Voli', 'icon' => '🏐']);
 
         // === Sarana Olahraga ===
-        Sarana::create([
+        $futsalSaparua = Sarana::create([
             'kategori_id' => $kategoriFutsal->id,
             'nama_sarana' => 'Lapangan Futsal GOR Saparua',
             'slug' => 'lapangan-futsal-gor-saparua',
@@ -74,6 +74,11 @@ class DatabaseSeeder extends Seeder
             'jam_tutup' => '22:00',
             'interval_slot_menit' => 60,
             'status' => 'aktif',
+        ]);
+        $futsalSaparua->lapangans()->createMany([
+            ['nama_lapangan' => 'Lapangan 1', 'deskripsi' => 'Rumput Sintetis Standar Nasional', 'status' => 'aktif', 'urutan' => 1],
+            ['nama_lapangan' => 'Lapangan 2', 'deskripsi' => 'Rumput Sintetis Indoor', 'status' => 'aktif', 'urutan' => 2],
+            ['nama_lapangan' => 'Lapangan 3', 'deskripsi' => 'Lantai Vinyl Pro', 'status' => 'aktif', 'urutan' => 3],
         ]);
 
         Sarana::create([
@@ -89,7 +94,7 @@ class DatabaseSeeder extends Seeder
             'status' => 'aktif',
         ]);
 
-        Sarana::create([
+        $badmintonCibeunying = Sarana::create([
             'kategori_id' => $kategoriBadminton->id,
             'nama_sarana' => 'Lapangan Badminton Taman Cibeunying',
             'slug' => 'lapangan-badminton-taman-cibeunying',
@@ -100,6 +105,12 @@ class DatabaseSeeder extends Seeder
             'jam_tutup' => '22:00',
             'interval_slot_menit' => 60,
             'status' => 'aktif',
+        ]);
+        $badmintonCibeunying->lapangans()->createMany([
+            ['nama_lapangan' => 'Court 1', 'deskripsi' => 'Karpet BWF Standar Turnamen', 'status' => 'aktif', 'urutan' => 1],
+            ['nama_lapangan' => 'Court 2', 'deskripsi' => 'Karpet BWF Standar Turnamen', 'status' => 'aktif', 'urutan' => 2],
+            ['nama_lapangan' => 'Court 3', 'deskripsi' => 'Lantai Kayu Premium', 'status' => 'aktif', 'urutan' => 3],
+            ['nama_lapangan' => 'Court 4', 'deskripsi' => 'Lantai Kayu Premium', 'status' => 'aktif', 'urutan' => 4],
         ]);
 
         Sarana::create([
@@ -115,7 +126,7 @@ class DatabaseSeeder extends Seeder
             'status' => 'aktif',
         ]);
 
-        Sarana::create([
+        $futsalLodaya = Sarana::create([
             'kategori_id' => $kategoriFutsal->id,
             'nama_sarana' => 'Lapangan Futsal Lodaya',
             'slug' => 'lapangan-futsal-lodaya',
@@ -126,6 +137,10 @@ class DatabaseSeeder extends Seeder
             'jam_tutup' => '21:00',
             'interval_slot_menit' => 60,
             'status' => 'aktif',
+        ]);
+        $futsalLodaya->lapangans()->createMany([
+            ['nama_lapangan' => 'Lapangan A', 'deskripsi' => 'Outdoor Rumput Sintetis Timur', 'status' => 'aktif', 'urutan' => 1],
+            ['nama_lapangan' => 'Lapangan B', 'deskripsi' => 'Outdoor Rumput Sintetis Barat', 'status' => 'aktif', 'urutan' => 2],
         ]);
 
         Sarana::create([
