@@ -78,11 +78,13 @@ class BookingController extends Controller
                 ]);
             }
 
+            $saranaNama = $booking->sarana?->nama_sarana ?? 'Sarana';
+
             Notifikasi::create([
                 'user_id' => $booking->user_id,
                 'booking_id' => $booking->id,
                 'tipe' => 'status_berubah',
-                'pesan' => "Booking {$booking->kode_booking} Anda untuk {$booking->sarana->nama_sarana} telah DISETUJUI! Silakan hadir sesuai jadwal yang telah dipesan.",
+                'pesan' => "Booking {$booking->kode_booking} Anda untuk {$saranaNama} telah DISETUJUI! Silakan hadir sesuai jadwal yang telah dipesan.",
             ]);
         });
 
@@ -114,11 +116,13 @@ class BookingController extends Controller
                 ]);
             }
 
+            $saranaNama = $booking->sarana?->nama_sarana ?? 'Sarana';
+
             Notifikasi::create([
                 'user_id' => $booking->user_id,
                 'booking_id' => $booking->id,
                 'tipe' => 'status_berubah',
-                'pesan' => "Booking {$booking->kode_booking} Anda untuk {$booking->sarana->nama_sarana} ditolak. Alasan: {$validated['catatan_admin']}",
+                'pesan' => "Booking {$booking->kode_booking} Anda untuk {$saranaNama} ditolak. Alasan: {$validated['catatan_admin']}",
             ]);
         });
 
@@ -154,11 +158,13 @@ class BookingController extends Controller
                 ]);
             }
 
+            $saranaNama = $booking->sarana?->nama_sarana ?? 'Sarana';
+
             Notifikasi::create([
                 'user_id' => $booking->user_id,
                 'booking_id' => $booking->id,
                 'tipe' => 'status_berubah',
-                'pesan' => "Pembayaran booking {$booking->kode_booking} untuk {$booking->sarana->nama_sarana} telah dikonfirmasi. Booking Anda DISETUJUI!",
+                'pesan' => "Pembayaran booking {$booking->kode_booking} untuk {$saranaNama} telah dikonfirmasi. Booking Anda DISETUJUI!",
             ]);
         });
 
@@ -175,11 +181,13 @@ class BookingController extends Controller
                 'slot_active_key' => null,
             ]);
 
+            $saranaNama = $booking->sarana?->nama_sarana ?? 'Sarana';
+
             Notifikasi::create([
                 'user_id' => $booking->user_id,
                 'booking_id' => $booking->id,
                 'tipe' => 'status_berubah',
-                'pesan' => "Booking {$booking->kode_booking} untuk {$booking->sarana->nama_sarana} telah selesai. Terima kasih sudah menggunakan sarana Dispora Kota Bandung!",
+                'pesan' => "Booking {$booking->kode_booking} untuk {$saranaNama} telah selesai. Terima kasih sudah menggunakan sarana Dispora Kota Bandung!",
             ]);
         });
 

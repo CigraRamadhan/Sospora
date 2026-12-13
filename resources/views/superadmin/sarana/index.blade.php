@@ -57,7 +57,7 @@
                             </td>
                             <td class="px-5 py-4 hidden md:table-cell">
                                 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
-                                    {{ $item->kategori->icon ?? '' }} {{ $item->kategori->nama_kategori }}
+                                    {{ $item->kategori?->icon ?? '' }} {{ $item->kategori?->nama_kategori ?? '-' }}
                                 </span>
                                 @if(($item->lapangans_count ?? 0) > 0)
                                     <span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md bg-primary-50 text-primary-700 text-[11px] font-semibold">

@@ -77,7 +77,7 @@
                                 <span class="font-mono text-xs font-semibold text-primary-600">{{ $booking->kode_booking }}</span>
                             </td>
                             <td class="px-5 py-4">
-                                <p class="font-medium text-slate-800">{{ $booking->sarana->nama ?? '-' }}</p>
+                                <p class="font-medium text-slate-800">{{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}</p>
                                 @if($booking->lapangan)
                                     <p class="text-xs text-slate-500">{{ $booking->lapangan->nama_lapangan }}</p>
                                 @endif

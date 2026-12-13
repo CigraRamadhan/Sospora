@@ -63,10 +63,10 @@
                         <tr class="hover:bg-slate-50/50 transition">
                             <td class="px-5 py-4">
                                 <p class="font-mono text-xs text-slate-800 font-semibold">{{ $booking->kode_booking }}</p>
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $booking->user->nama }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $booking->user?->nama ?? 'Pengguna Dihapus' }}</p>
                             </td>
                             <td class="px-5 py-4">
-                                <p class="font-medium text-slate-800 text-xs">{{ $booking->sarana->nama_sarana }}</p>
+                                <p class="font-medium text-slate-800 text-xs">{{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}</p>
                                 <p class="text-xs text-slate-500 mt-0.5">{{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('D MMM Y') }} • {{ substr($booking->slot_mulai, 0, 5) }}–{{ substr($booking->slot_selesai, 0, 5) }}</p>
                             </td>
                             <td class="px-5 py-4">

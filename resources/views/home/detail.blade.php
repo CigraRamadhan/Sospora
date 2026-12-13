@@ -71,7 +71,7 @@
                     <div class="flex items-start justify-between flex-wrap gap-3 mb-4">
                         <div>
                             <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 border border-primary-100 mb-2">
-                                {{ $sarana->kategori->nama_kategori }}
+                                {{ $sarana->kategori?->nama_kategori ?? 'Umum' }}
                             </span>
                             <h1 class="font-heading font-extrabold text-2xl md:text-3xl text-slate-900">{{ $sarana->nama_sarana }}</h1>
                         </div>

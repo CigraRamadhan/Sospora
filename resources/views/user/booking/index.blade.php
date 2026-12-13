@@ -22,10 +22,10 @@
                 <div class="flex flex-col sm:flex-row">
                     {{-- Image --}}
                     <div class="sm:w-32 sm:h-auto h-32 flex-shrink-0 bg-slate-100 overflow-hidden">
-                        @if($booking->sarana->foto_utama)
+                        @if($booking->sarana?->foto_utama)
                         <img src="{{ $booking->sarana->foto_utama }}" class="w-full h-full object-cover">
                         @else
-                        <div class="w-full h-full flex items-center justify-center text-3xl">{{ $booking->sarana->kategori->icon ?? '🏟️' }}</div>
+                        <div class="w-full h-full flex items-center justify-center text-3xl">{{ $booking->sarana?->kategori?->icon ?? '🏟️' }}</div>
                         @endif
                     </div>
 
@@ -33,11 +33,16 @@
                     <div class="flex-1 p-5">
                         <div class="flex items-start justify-between gap-3 flex-wrap">
                             <div>
-                                <p class="font-semibold text-slate-800">{{ $booking->sarana->nama_sarana }}</p>
+                                <p class="font-semibold text-slate-800">
+                                    {{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}
+                                    @if($booking->sarana?->trashed())
+                                    <span class="text-xs font-normal text-red-500">(Dihapus)</span>
+                                    @endif
+                                </p>
                                 @if($booking->lapangan)
                                 <p class="text-xs font-semibold text-primary-600 mt-0.5">{{ $booking->lapangan->nama_lapangan }}</p>
                                 @endif
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $booking->sarana->lokasi }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $booking->sarana?->lokasi ?? '-' }}</p>
                                 <div class="flex items-center gap-3 mt-2 text-xs text-slate-500">
                                     <span class="flex items-center gap-1">
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" /></svg>
@@ -87,7 +92,7 @@
 
                                         <div class="mb-4 p-3 bg-slate-50 rounded-xl text-xs space-y-1 text-slate-600">
                                             <p><span class="text-slate-400">Kode Booking:</span> <strong class="text-slate-800 font-mono">{{ $booking->kode_booking }}</strong></p>
-                                            <p><span class="text-slate-400">Sarana:</span> {{ $booking->sarana->nama_sarana }} ({{ $booking->jumlah_peserta }} jam)</p>
+                                            <p><span class="text-slate-400">Sarana:</span> {{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }} ({{ $booking->jumlah_peserta }} jam)</p>
                                             <p><span class="text-slate-400">Total Biaya:</span> <strong class="text-primary-700 text-sm">Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</strong></p>
                                         </div>
 
@@ -153,7 +158,7 @@
                                 @if($booking->canBeCancelledByUser())
                                 <x-confirm-modal
                                     title="Batalkan Booking?"
-                                    message="Booking {{ $booking->kode_booking }} untuk {{ $booking->sarana->nama_sarana }} akan dibatalkan. Aksi ini tidak dapat diurungkan."
+                                    message="Booking {{ $booking->kode_booking }} untuk {{ $booking->sarana?->nama_sarana ?? 'Sarana' }} akan dibatalkan. Aksi ini tidak dapat diurungkan."
                                     action-label="Ya, Batalkan"
                                     :action-url="route('user.booking.cancel', $booking)"
                                     trigger-class="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-100 transition"

@@ -14,15 +14,18 @@
             @foreach($bookings as $booking)
             <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-4 hover:shadow-sm transition">
                 <div class="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden flex-shrink-0">
-                    @if($booking->sarana->foto_utama)
+                    @if($booking->sarana?->foto_utama)
                     <img src="{{ $booking->sarana->foto_utama }}" class="w-full h-full object-cover">
                     @else
-                    <div class="w-full h-full flex items-center justify-center text-xl">{{ $booking->sarana->kategori->icon ?? '🏟️' }}</div>
+                    <div class="w-full h-full flex items-center justify-center text-xl">{{ $booking->sarana?->kategori?->icon ?? '🏟️' }}</div>
                     @endif
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="font-semibold text-sm text-slate-800 truncate">
-                        {{ $booking->sarana->nama_sarana }}
+                        {{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}
+                        @if($booking->sarana?->trashed())
+                        <span class="text-xs font-normal text-red-500">(Dihapus)</span>
+                        @endif
                         @if($booking->lapangan)
                         <span class="text-primary-600 font-medium">• {{ $booking->lapangan->nama_lapangan }}</span>
                         @endif

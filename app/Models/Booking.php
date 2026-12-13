@@ -55,7 +55,7 @@ class Booking extends Model
 
     public function sarana(): BelongsTo
     {
-        return $this->belongsTo(Sarana::class, 'sarana_id');
+        return $this->belongsTo(Sarana::class, 'sarana_id')->withTrashed();
     }
 
     public function lapangan(): BelongsTo

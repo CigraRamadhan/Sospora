@@ -96,6 +96,9 @@
                                 Ingat saya
                             </label>
                         </div>
+                        <a href="{{ route('password.request') }}" class="text-xs font-semibold text-primary-600 hover:text-primary-700 transition">
+                            Lupa kata sandi?
+                        </a>
                     </div>
 
                     <div>

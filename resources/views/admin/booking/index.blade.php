@@ -59,11 +59,16 @@
                         <tr class="hover:bg-slate-50/50 transition">
                             <td class="px-5 py-4">
                                 <p class="font-mono text-xs font-semibold text-slate-800">{{ $booking->kode_booking }}</p>
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $booking->user->nama }}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">{{ $booking->user?->nama ?? 'Pengguna Dihapus' }}</p>
                                 <p class="text-[11px] text-slate-400 mt-0.5">{{ $booking->created_at->diffForHumans() }}</p>
                             </td>
                             <td class="px-5 py-4 hidden md:table-cell">
-                                <p class="text-xs font-medium text-slate-800">{{ $booking->sarana->nama_sarana }}</p>
+                                <p class="text-xs font-medium {{ $booking->sarana ? 'text-slate-800' : 'text-slate-400 italic' }}">
+                                    {{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}
+                                    @if($booking->sarana?->trashed())
+                                    <span class="text-[11px] font-normal text-red-500">(Dihapus)</span>
+                                    @endif
+                                </p>
                                 @if($booking->lapangan)
                                 <p class="text-[11px] font-semibold text-primary-600">{{ $booking->lapangan->nama_lapangan }}</p>
                                 @endif

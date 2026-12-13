@@ -22,18 +22,18 @@
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                     <h2 class="font-heading font-bold text-slate-800 mb-4 text-sm uppercase tracking-wider text-slate-500">Informasi Pemesanan</h2>
                     <div class="space-y-3 text-sm">
-                        <div class="flex justify-between"><span class="text-slate-500">Warga</span><span class="font-semibold">{{ $booking->user->nama }}</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500">Email</span><span class="text-xs">{{ $booking->user->email }}</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500">No. HP</span><span>{{ $booking->user->no_hp }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Warga</span><span class="font-semibold">{{ $booking->user?->nama ?? 'Pengguna Dihapus' }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Email</span><span class="text-xs">{{ $booking->user?->email ?? '-' }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">No. HP</span><span>{{ $booking->user?->no_hp ?? '-' }}</span></div>
                         <div class="border-t border-slate-100 pt-3"></div>
-                        <div class="flex justify-between"><span class="text-slate-500">Sarana</span><span class="font-semibold text-right max-w-[180px]">{{ $booking->sarana->nama_sarana }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Sarana</span><span class="font-semibold text-right max-w-[180px]">{{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}@if($booking->sarana?->trashed()) <span class="text-xs font-normal text-red-500">(Dihapus)</span>@endif</span></div>
                         @if($booking->lapangan)
                         <div class="flex justify-between"><span class="text-slate-500">Lapangan</span><span class="font-semibold text-primary-700 text-right">{{ $booking->lapangan->nama_lapangan }}</span></div>
                         @endif
                         <div class="flex justify-between"><span class="text-slate-500">Tanggal</span><span class="font-semibold">{{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('dddd, D MMMM Y') }}</span></div>
                         <div class="flex justify-between"><span class="text-slate-500">Waktu</span><span class="font-semibold">{{ substr($booking->slot_mulai, 0, 5) }} – {{ substr($booking->slot_selesai, 0, 5) }} WIB</span></div>
                         <div class="flex justify-between"><span class="text-slate-500">Jumlah Jam</span><span>{{ $booking->jumlah_peserta }} jam</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500">Tarif per Jam</span><span class="text-slate-700">Rp {{ number_format($booking->sarana->harga_per_slot, 0, ',', '.') }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Tarif per Jam</span><span class="text-slate-700">Rp {{ number_format($booking->sarana?->harga_per_slot ?? 0, 0, ',', '.') }}</span></div>
                         <div class="flex justify-between"><span class="text-slate-500">Total Biaya ({{ $booking->jumlah_peserta }} jam)</span><span class="font-extrabold text-primary-700">Rp {{ number_format($booking->total_harga, 0, ',', '.') }}</span></div>
                         <div class="flex justify-between"><span class="text-slate-500">Metode Bayar</span>
                             <span class="px-2 py-0.5 rounded-lg text-xs font-semibold {{ $booking->metode_bayar === 'transfer' ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700' }}">

@@ -188,11 +188,13 @@ class BookingController extends Controller
                 'slot_active_key' => null,
             ]);
 
+            $saranaNama = $booking->sarana?->nama_sarana ?? 'Sarana';
+
             Notifikasi::create([
                 'user_id' => $booking->user_id,
                 'booking_id' => $booking->id,
                 'tipe' => 'status_berubah',
-                'pesan' => "Booking {$booking->kode_booking} untuk {$booking->sarana->nama_sarana} telah dibatalkan.",
+                'pesan' => "Booking {$booking->kode_booking} untuk {$saranaNama} telah dibatalkan.",
             ]);
         });
 
@@ -256,13 +258,14 @@ class BookingController extends Controller
             ->get();
 
         $lapanganLabel = $booking->lapangan ? " ({$booking->lapangan->nama_lapangan})" : '';
+        $pemesanNama = $booking->user?->nama ?? 'Warga';
 
         foreach ($admins as $admin) {
             Notifikasi::create([
                 'user_id' => $admin->id,
                 'booking_id' => $booking->id,
                 'tipe' => 'booking_baru',
-                'pesan' => "Booking baru masuk: {$booking->kode_booking} untuk {$sarana->nama_sarana}{$lapanganLabel} oleh {$booking->user->nama}.",
+                'pesan' => "Booking baru masuk: {$booking->kode_booking} untuk {$sarana->nama_sarana}{$lapanganLabel} oleh {$pemesanNama}.",
             ]);
         }
     }

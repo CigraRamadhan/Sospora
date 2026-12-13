@@ -94,16 +94,16 @@
                 <div class="flex items-center gap-4 px-5 py-4 hover:bg-slate-50/50 transition">
                     {{-- Sarana Photo --}}
                     <div class="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-slate-100">
-                        @if($booking->sarana->foto_utama)
+                        @if($booking->sarana?->foto_utama)
                         <img src="{{ $booking->sarana->foto_utama }}" class="w-full h-full object-cover">
                         @else
                         <div class="w-full h-full flex items-center justify-center text-xl">
-                            {{ $booking->sarana->kategori->icon ?? '🏟️' }}
+                            {{ $booking->sarana?->kategori?->icon ?? '🏟️' }}
                         </div>
                         @endif
                     </div>
                     <div class="flex-1 min-w-0">
-                        <p class="font-semibold text-sm text-slate-800 truncate">{{ $booking->sarana->nama_sarana }}</p>
+                        <p class="font-semibold text-sm text-slate-800 truncate">{{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}</p>
                         <p class="text-xs text-slate-500 mt-0.5">
                             {{ \Carbon\Carbon::parse($booking->tanggal)->isoFormat('D MMM Y') }} • {{ substr($booking->slot_mulai, 0, 5) }}–{{ substr($booking->slot_selesai, 0, 5) }}
                         </p>

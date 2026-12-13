@@ -24,11 +24,16 @@
             <div class="p-5 grid grid-cols-2 gap-4 border-b border-slate-100">
                 <div>
                     <p class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Sarana</p>
-                    <p class="font-semibold text-sm text-slate-800">{{ $booking->sarana->nama_sarana }}</p>
+                    <p class="font-semibold text-sm text-slate-800">
+                        {{ $booking->sarana?->nama_sarana ?? 'Sarana Tidak Tersedia' }}
+                        @if($booking->sarana?->trashed())
+                        <span class="text-xs font-normal text-red-500">(Dihapus)</span>
+                        @endif
+                    </p>
                     @if($booking->lapangan)
                     <p class="text-xs font-semibold text-primary-600">{{ $booking->lapangan->nama_lapangan }}</p>
                     @endif
-                    <p class="text-xs text-slate-500">{{ $booking->sarana->lokasi }}</p>
+                    <p class="text-xs text-slate-500">{{ $booking->sarana?->lokasi ?? '-' }}</p>
                 </div>
                 <div>
                     <p class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Tanggal</p>
@@ -134,7 +139,7 @@
             <p class="text-sm text-slate-600 mb-3">Tidak jadi? Anda masih bisa membatalkan booking ini.</p>
             <x-confirm-modal
                 title="Batalkan Booking?"
-                message="Booking {{ $booking->kode_booking }} untuk {{ $booking->sarana->nama_sarana }} akan dibatalkan permanen."
+                message="Booking {{ $booking->kode_booking }} untuk {{ $booking->sarana?->nama_sarana ?? 'Sarana' }} akan dibatalkan permanen."
                 action-label="Ya, Batalkan Booking Ini"
                 :action-url="route('user.booking.cancel', $booking)"
                 trigger-class="w-full py-3 rounded-xl bg-red-50 border border-red-200 text-sm font-semibold text-red-600 hover:bg-red-100 transition"
